@@ -1,14 +1,57 @@
 import { useState, useEffect } from 'react';
-import { Mail, MapPin, ExternalLink, Code2, Database, Server, Layers, ChevronDown } from 'lucide-react';
+import { Mail, MapPin, ExternalLink, Code2, Database, Server, Layers, ChevronDown, ChevronLeft, ChevronRight, Star, GitFork } from 'lucide-react';
+
+interface GitHubRepo {
+  id: number;
+  name: string;
+  description: string | null;
+  html_url: string;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  topics: string[];
+  fork: boolean;
+}
 
 export default function Portfolio() {
   const [scrollY, setScrollY] = useState(0);
+  const [repos, setRepos] = useState<GitHubRepo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    // Obtener repositorios de GitHub
+    const fetchRepos = async () => {
+      try {
+        const response = await fetch('https://api.github.com/users/Bayron-Ventura/repos?sort=updated&per_page=10');
+        const data: GitHubRepo[] = await response.json();
+        // Filtrar repos que no sean forks y ordenar por estrellas
+        const filteredRepos = data
+          .filter((repo: GitHubRepo) => !repo.fork)
+          .sort((a: GitHubRepo, b: GitHubRepo) => b.stargazers_count - a.stargazers_count);
+        setRepos(filteredRepos);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error al obtener repos:', error);
+        setLoading(false);
+      }
+    };
+    fetchRepos();
+  }, []);
+
+  const nextSlide = () => {
+    setCurrentIndex((prev) => (prev + 1) % Math.ceil(repos.length / 3));
+  };
+
+  const prevSlide = () => {
+    setCurrentIndex((prev) => (prev - 1 + Math.ceil(repos.length / 3)) % Math.ceil(repos.length / 3));
+  };
 
   const skills = {
     frontend: [
@@ -100,6 +143,24 @@ export default function Portfolio() {
     }
   ];
 
+  const getLanguageColor = (language: string): string => {
+    const colors: Record<string, string> = {
+      JavaScript: 'bg-yellow-500',
+      TypeScript: 'bg-blue-500',
+      Python: 'bg-green-500',
+      Java: 'bg-red-500',
+      HTML: 'bg-orange-500',
+      CSS: 'bg-purple-500',
+      PHP: 'bg-indigo-500',
+      'C#': 'bg-violet-500',
+      C: 'bg-gray-500',
+      'C++': 'bg-pink-500',
+      Shell: 'bg-teal-500',
+      default: 'bg-slate-500'
+    };
+    return colors[language] || colors.default;
+  };
+
   const GithubIcon = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
       <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
@@ -137,12 +198,44 @@ export default function Portfolio() {
           overflow-x: hidden;
         }
       `}</style>
+      
+      {/* Cambiar título y favicon */}
+      {typeof document !== 'undefined' && (() => {
+        document.title = 'Bayron Ventura - Portfolio';
+        
+        // Crear un SVG favicon personalizado
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#06b6d4;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
+              </linearGradient>
+            </defs>
+            <rect width="100" height="100" rx="20" fill="#0f172a"/>
+            <text x="50" y="70" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="url(#grad)" text-anchor="middle">BV</text>
+          </svg>
+        `;
+        
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        
+        let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.href = url;
+        
+        return null;
+      })()}
       {/* Navigation */}
       <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrollY > 50 ? 'bg-slate-900/95 backdrop-blur-sm shadow-lg' : 'bg-transparent'}`}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+          <a href="#home" className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent hover:scale-110 transition-transform cursor-pointer">
             BV
-          </h1>
+          </a>
           <div className="hidden md:flex gap-6">
             <a href="#home" className="hover:text-cyan-400 transition-colors">Inicio</a>
             <a href="#skills" className="hover:text-cyan-400 transition-colors">Habilidades</a>
@@ -180,12 +273,12 @@ export default function Portfolio() {
             <a href="https://github.com/Bayron-Ventura" target="_blank" rel="noopener noreferrer" 
                className="bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-lg flex items-center gap-2 transition-all hover:scale-105">
               <GithubIcon />
-              GitHub
+              <span className="font-medium">GitHub</span>
             </a>
-            <a href="mailto:bayron.ventura15@gmail.com" 
-               className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 px-6 py-3 rounded-lg flex items-center gap-2 transition-all hover:scale-105">
+            <a href="mailto:bayron.venturagonzalez@gmail.com" 
+               className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 px-6 py-3 rounded-lg flex items-center gap-2 transition-all hover:scale-105 shadow-lg shadow-cyan-500/50">
               <Mail size={20} />
-              Contactar
+              <span className="font-bold text-white">Contactar</span>
             </a>
           </div>
           <div className="flex items-center justify-center gap-2 text-slate-400">
@@ -318,11 +411,11 @@ export default function Portfolio() {
 
       {/* Projects Section */}
       <section id="projects" className="py-20 px-6 w-full">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <h2 className="text-4xl font-bold text-center mb-4">Proyectos Destacados</h2>
-          <p className="text-center text-slate-400 mb-12">Algunos de mis trabajos más relevantes</p>
+          <p className="text-center text-slate-400 mb-8">Proyectos profesionales destacados</p>
           
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
             {projects.map((project, idx) => (
               <div key={idx} className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-slate-700 hover:border-cyan-500 transition-all hover:transform hover:scale-105 flex flex-col">
                 <h3 className="text-xl font-bold mb-3 text-cyan-400">{project.title}</h3>
@@ -335,11 +428,129 @@ export default function Portfolio() {
                   ))}
                 </div>
                 <a href={project.link} className="flex items-center gap-2 text-cyan-400 hover:text-cyan-300 transition-colors">
-                  Ver más <ExternalLink size={16} />
+                  Código privado 
                 </a>
               </div>
             ))}
           </div>
+
+          <h2 className="text-4xl font-bold text-center mb-4">Repositorios de GitHub</h2>
+          <p className="text-center text-slate-400 mb-12">Explora mis proyectos en código abierto</p>
+
+          {loading ? (
+            <div className="text-center py-20">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-400"></div>
+              <p className="text-slate-400 mt-4">Cargando repositorios...</p>
+            </div>
+          ) : repos.length > 0 ? (
+            <div className="relative">
+              <div className="overflow-hidden">
+                <div 
+                  className="flex transition-transform duration-500 ease-in-out"
+                  style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+                >
+                  {Array.from({ length: Math.ceil(repos.length / 3) }).map((_, slideIndex) => (
+                    <div key={slideIndex} className="min-w-full grid md:grid-cols-2 lg:grid-cols-3 gap-6 px-2">
+                      {repos.slice(slideIndex * 3, slideIndex * 3 + 3).map((repo: GitHubRepo) => (
+                        <div key={repo.id} className="bg-slate-800/50 backdrop-blur-sm rounded-xl p-6 border border-slate-700 hover:border-cyan-500 transition-all hover:transform hover:scale-105 flex flex-col">
+                          <div className="flex items-start justify-between mb-3">
+                            <h3 className="text-lg font-bold text-cyan-400 flex-grow">{repo.name}</h3>
+                            {repo.language && (
+                              <span className={`text-xs ${getLanguageColor(repo.language)} px-2 py-1 rounded-full text-white ml-2`}>
+                                {repo.language}
+                              </span>
+                            )}
+                          </div>
+                          
+                          <p className="text-slate-300 text-sm mb-4 flex-grow line-clamp-3">
+                            {repo.description || 'Sin descripción disponible'}
+                          </p>
+                          
+                          <div className="flex items-center gap-4 mb-4 text-sm text-slate-400">
+                            <div className="flex items-center gap-1">
+                              <Star size={16} />
+                              <span>{repo.stargazers_count}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <GitFork size={16} />
+                              <span>{repo.forks_count}</span>
+                            </div>
+                          </div>
+
+                          {repo.topics && repo.topics.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mb-4">
+                              {repo.topics.slice(0, 3).map((topic: string, i: number) => (
+                                <span key={i} className="text-xs bg-slate-700 px-2 py-1 rounded-full text-slate-300">
+                                  {topic}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          
+                          <a 
+                            href={repo.html_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-cyan-400 hover:text-cyan-300 transition-colors"
+                          >
+                            Ver en GitHub <ExternalLink size={16} />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {repos.length > 3 && (
+                <>
+                  <button
+                    onClick={prevSlide}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 bg-slate-800 hover:bg-slate-700 p-3 rounded-full shadow-lg transition-all hover:scale-110 z-10"
+                    aria-label="Anterior"
+                  >
+                    <ChevronLeft size={24} className="text-cyan-400" />
+                  </button>
+                  <button
+                    onClick={nextSlide}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 bg-slate-800 hover:bg-slate-700 p-3 rounded-full shadow-lg transition-all hover:scale-110 z-10"
+                    aria-label="Siguiente"
+                  >
+                    <ChevronRight size={24} className="text-cyan-400" />
+                  </button>
+
+                  <div className="flex justify-center gap-2 mt-8">
+                    {Array.from({ length: Math.ceil(repos.length / 3) }).map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentIndex(idx)}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === currentIndex ? 'w-8 bg-cyan-400' : 'w-2 bg-slate-600'
+                        }`}
+                        aria-label={`Ir a slide ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <div className="text-center mt-8">
+                <a 
+                  href="https://github.com/Bayron-Ventura" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-lg transition-all hover:scale-105"
+                >
+                  <GithubIcon />
+                  Ver todos mis repositorios
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-20 text-slate-400">
+              <p>No se pudieron cargar los repositorios.</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -352,10 +563,10 @@ export default function Portfolio() {
           </p>
           
           <div className="flex flex-wrap justify-center gap-6 mb-8">
-            <a href="mailto:bayron.ventura15@gmail.com" 
+            <a href="mailto:bayron.venturagonzalez@gmail.com" 
                className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-lg transition-all hover:scale-105">
               <Mail size={20} />
-              bayron.ventura15@gmail.com
+              bayron.venturagonzalez@gmail.com
             </a>
             <a href="https://github.com/Bayron-Ventura" target="_blank" rel="noopener noreferrer"
                className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-lg transition-all hover:scale-105">
@@ -369,7 +580,7 @@ export default function Portfolio() {
             <div className="grid md:grid-cols-2 gap-4 text-left">
               <div>
                 <p className="text-slate-400 text-sm mb-1">Email</p>
-                <p className="text-slate-200">bayron.ventura15@gmail.com</p>
+                <p className="text-slate-200">bayron.venturagonzalez@gmail.com</p>
               </div>
               <div>
                 <p className="text-slate-400 text-sm mb-1">Teléfono</p>
